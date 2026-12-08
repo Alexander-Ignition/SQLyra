@@ -33,20 +33,14 @@ struct DatabaseTests {
         #expect(options.rawValue == expected)
     }
 
-    @Test func open() throws {
-        let fileManager = FileManager.default
-        try #require(fileManager.changeCurrentDirectoryPath(fileManager.temporaryDirectory.path))
-        let url = URL(fileURLWithPath: "SQLyra.db", isDirectory: false)
-        defer {
-            // closing database before remove a file
-            #expect(throws: Never.self) { try fileManager.removeItem(at: url) }
-        }
-        do {
-            let database = try Database.open(at: "SQLyra.db", options: [.readwrite, .create])
-            #expect(!database.isReadonly)
-            #expect(database.filename == url.path)
-            #expect(fileManager.fileExists(atPath: url.path))
-        }
+    @Test(.temporaryDirectory)
+    func open() throws {
+        let url = try #require(Test.temporaryDirectory).appendingPathComponent("SQLyra.db")
+        let database = try Database.open(at: url.path, options: [.readwrite, .create])
+        let filename = try #require(database.filename)
+        #expect(!database.isReadonly)
+        #expect(URL(fileURLWithPath: filename).standardizedFileURL == url.standardizedFileURL)
+        #expect(FileManager.default.fileExists(atPath: url.path))
     }
 
     @Test func openError() {
