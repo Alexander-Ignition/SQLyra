@@ -25,3 +25,9 @@
 - ``Database/OpenOptions/sharedCache``
 - ``Database/OpenOptions/privateCache``
 
+### File Protection
+
+- ``Database/OpenOptions/fileProtectionComplete``
+- ``Database/OpenOptions/fileProtectionCompleteUnlessOpen``
+- ``Database/OpenOptions/fileProtectionCompleteUntilFirstUserAuthentication``
+

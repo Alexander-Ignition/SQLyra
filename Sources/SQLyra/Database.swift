@@ -79,6 +79,45 @@ public final class Database {
         ///
         /// [SQLite Shared-Cache mode](https://www.sqlite.org/sharedcache.html)
         public static let privateCache = OpenOptions(rawValue: SQLITE_OPEN_PRIVATECACHE)
+
+        #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS)
+
+        // MARK: - File Protection
+
+        /// The file is stored in an encrypted format on disk and cannot be read from or written to while the device is locked or booting.
+        ///
+        /// Creates the database file with the `NSFileProtectionComplete` attribute.
+        ///
+        /// [Encrypting your app's files](https://developer.apple.com/documentation/uikit/encrypting-your-app-s-files)
+        ///
+        /// @Snippet(path: "SQLyra/Snippets/FileProtection")
+        public static let fileProtectionComplete = OpenOptions(
+            rawValue: SQLITE_OPEN_FILEPROTECTION_COMPLETE
+        )
+
+        /// The file is stored in an encrypted format on disk after it is closed.
+        ///
+        /// Creates the database file with the `NSFileProtectionCompleteUnlessOpen` attribute.
+        ///
+        /// [Encrypting your app's files](https://developer.apple.com/documentation/uikit/encrypting-your-app-s-files)
+        ///
+        /// @Snippet(path: "SQLyra/Snippets/FileProtection")
+        public static let fileProtectionCompleteUnlessOpen = OpenOptions(
+            rawValue: SQLITE_OPEN_FILEPROTECTION_COMPLETEUNLESSOPEN
+        )
+
+        /// The file is stored in an encrypted format on disk and cannot be accessed until after the device has booted.
+        ///
+        /// Creates the database file with the `NSFileProtectionCompleteUntilFirstUserAuthentication` attribute.
+        ///
+        /// [Encrypting your app's files](https://developer.apple.com/documentation/uikit/encrypting-your-app-s-files)
+        ///
+        /// @Snippet(path: "SQLyra/Snippets/FileProtection")
+        public static let fileProtectionCompleteUntilFirstUserAuthentication = OpenOptions(
+            rawValue: SQLITE_OPEN_FILEPROTECTION_COMPLETEUNTILFIRSTUSERAUTHENTICATION
+        )
+
+        #endif
     }
 
     /// SQLite db handle.
