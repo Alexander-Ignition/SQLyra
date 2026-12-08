@@ -108,8 +108,13 @@ struct DatabaseTests {
         }
 
         private func expect(errorCode: Int32, _ database: Database) throws {
-            try database.execute("CREATE TABLE employees (id INT PRIMARY KEY NOT NULL, name TEXT);")
+            try #require(database.errorCode == SQLITE_OK)
+            try #require(database.extendedErrorCode == SQLITE_OK)
+            try #require(database.errorMessage == "not an error")
 
+            try database.execute(
+                "CREATE TABLE employees (id INT PRIMARY KEY NOT NULL, name TEXT);"
+            )
             let error = #expect(throws: DatabaseError.self) {
                 try database.execute("INSERT INTO employees (name) VALUES ('John');")
             }
@@ -122,4 +127,118 @@ struct DatabaseTests {
             #expect(database.errorMessage == "NOT NULL constraint failed: employees.id")
         }
     }
+
+    struct Changes {
+        private let db: Database
+
+        init() throws {
+            db = try Database.orders()
+        }
+
+        @Test func lastInsertRowId() throws {
+            #expect(db.lastInsertRowId == 0, "before any INSERT")
+
+            try db.execute("INSERT INTO orders (customer) VALUES ('Alex');")
+            #expect(db.lastInsertRowId == 1, "orders.id of 'Alex'")
+
+            try db.execute("INSERT INTO orders (customer) VALUES ('John');")
+            #expect(db.lastInsertRowId == 2, "orders.id of 'John'")
+
+            try db.execute("UPDATE orders SET customer = 'Alexander' WHERE id = 2;")
+            #expect(db.lastInsertRowId == 2, "UPDATE does not change it")
+
+            try db.execute("DELETE FROM orders WHERE id = 1;")
+            #expect(db.lastInsertRowId == 2, "DELETE does not change it")
+
+            try db.execute("INSERT INTO orders (customer) VALUES ('Steve');")
+            #expect(db.lastInsertRowId == 3, "orders.id of 'Steve'")
+        }
+
+        @Test func setLastInsertRowId() throws {
+            try db.execute("INSERT INTO orders (customer) VALUES ('Alex');")
+            #expect(db.lastInsertRowId == 1, "orders.id of 'Alex'")
+
+            db.lastInsertRowId = 100  // e.g. after `ROLLBACK`
+            #expect(db.lastInsertRowId == 100, "assigned value")
+
+            try db.execute("INSERT INTO orders (customer) VALUES ('John');")
+            #expect(db.lastInsertRowId == 2, "the next INSERT overwrites the assigned 100")
+        }
+
+        @Test func changes() throws {
+            try db.execute("INSERT INTO orders (customer) VALUES ('Bob');")
+            #expect(db.changes == 1, "INSERT: one row in orders")
+
+            try db.execute("INSERT INTO order_items (order_id, product, qty) VALUES (1, 'Apple', 3);")
+            #expect(db.changes == 1, "INSERT: one row in order_items")
+
+            try db.execute("INSERT INTO order_items (order_id, product, qty) VALUES (1, 'Orange', 3);")
+            #expect(db.changes == 1, "INSERT: one row in order_items")
+
+            try db.execute("UPDATE order_items SET qty = 10 WHERE order_id = 1;")
+            #expect(db.changes == 2, "UPDATE: two rows in order_items")
+
+            try db.execute("DELETE FROM order_items WHERE order_id = 1;")
+            #expect(db.changes == 2, "DELETE: two rows in order_items")
+
+            try db.execute("SELECT * FROM orders;")
+            #expect(db.changes == 2, "SELECT does not reset the counter")
+        }
+
+        @Test func totalChanges() throws {
+            try db.execute("INSERT INTO orders (customer) VALUES ('Bob');")
+            #expect(db.totalChanges == 1, "INSERT: one row in orders")
+
+            try db.execute("INSERT INTO order_items (order_id, product, qty) VALUES (1, 'Apple', 3);")
+            #expect(db.totalChanges == 2, "INSERT: one row in order_items")
+
+            try db.execute("INSERT INTO order_items (order_id, product, qty) VALUES (1, 'Orange', 3);")
+            #expect(db.totalChanges == 3, "INSERT: one row in order_items")
+
+            try db.execute("UPDATE order_items SET qty = 10 WHERE order_id = 1;")
+            #expect(db.totalChanges == 5, "UPDATE: two rows in order_items")
+
+            try db.execute("DELETE FROM order_items WHERE order_id = 1;")
+            #expect(db.totalChanges == 7, "DELETE: two rows in order_items")
+
+            try db.execute("SELECT * FROM orders;")
+            #expect(db.totalChanges == 7, "SELECT does not change the counter")
+        }
+
+        @Test func preparedStatements() throws {
+            let insert = try db.prepare("INSERT INTO orders (customer) VALUES (?);")
+
+            try insert.bind(parameters: "Bob").execute()
+            #expect(db.lastInsertRowId == 1, "orders.id of 'Bob'")
+            #expect(db.changes == 1, "INSERT: one row in orders")
+            #expect(db.totalChanges == 1, "after the first execution")
+
+            try insert.bind(parameters: "Alice").execute()
+            #expect(db.lastInsertRowId == 2, "orders.id of 'Alice'")
+            #expect(db.changes == 1, "INSERT: one row in orders")
+            #expect(db.totalChanges == 2, "after the second execution")
+        }
+    }
 }
+
+private extension Database {
+    static func orders() throws(DatabaseError) -> Database {
+        let db = try Database.open(at: ":memory:", options: [.readwrite, .memory, .extendedResultCode])
+        try db.execute(ordersSchema)
+        return db
+    }
+}
+
+private let ordersSchema =
+    """
+    CREATE TABLE orders (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        customer TEXT NOT NULL
+    );
+    CREATE TABLE order_items (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        order_id INTEGER NOT NULL,
+        product TEXT NOT NULL,
+        qty INTEGER NOT NULL
+    );
+    """

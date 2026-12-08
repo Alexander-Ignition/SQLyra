@@ -235,4 +235,66 @@ public final class Database {
         }
         // success
     }
+
+    // MARK: - Changes
+
+    /// The rowid of the most recent successful `INSERT` statement on this database connection.
+    ///
+    /// `UPDATE` and `DELETE` statements do not change the value.
+    /// An `INSERT` that is subsequently rolled back is still considered successful,
+    /// so the value may keep pointing to a row that no longer exists.
+    ///
+    /// The setter only assigns the reported value without inserting a row - it does not affect rowid generation:
+    /// the next `INSERT` overwrites the value and picks its own rowid.
+    /// Applications rarely need the setter: it exists for ORM layers and for implementations that perform
+    /// internal `INSERT`s (for example, virtual tables flushing data to disk) to restore the value
+    /// to what it was before those internal inserts.
+    ///
+    /// - Warning: If the `INSERT` occurs within a trigger, the value is only visible while the trigger is running.
+    ///            Once the trigger ends, the value reverts to what it was before the trigger fired.
+    ///
+    /// SQLite C Interface
+    /// - [Last Insert Rowid](https://www.sqlite.org/c3ref/last_insert_rowid.html)
+    /// - [Set the Last Insert Rowid value](https://www.sqlite.org/c3ref/set_last_insert_rowid.html)
+    /// @Snippet(path: "SQLyra/Snippets/Changes")
+    public var lastInsertRowId: Int64 {
+        get {
+            sqlite3_last_insert_rowid(db)
+        }
+        set {
+            sqlite3_set_last_insert_rowid(db, newValue)
+        }
+    }
+
+    /// The number of rows inserted, updated or deleted by the most recent `INSERT`, `UPDATE` or `DELETE` statement.
+    ///
+    /// Only changes made directly by the statement are considered - auxiliary changes
+    /// caused by triggers, foreign key actions or REPLACE constraint resolution are not counted.
+    ///
+    /// Statements other than `INSERT`, `UPDATE` and `DELETE`, such as `SELECT`, do not reset the counter.
+    ///
+    /// SQLite C Interface [Count The Number Of Rows Modified](https://www.sqlite.org/c3ref/changes.html)
+    /// @Snippet(path: "SQLyra/Snippets/Changes")
+    public var changes: Int64 {
+        if #available(macOS 12.3, iOS 15.4, watchOS 8.5, tvOS 15.4, *) {
+            sqlite3_changes64(db)
+        } else {
+            Int64(sqlite3_changes(db))
+        }
+    }
+
+    /// The total number of rows inserted, updated or deleted since the database connection was opened.
+    ///
+    /// Unlike ``Database/changes``, the total also includes auxiliary changes
+    /// caused by triggers, foreign key actions or REPLACE constraint resolution.
+    ///
+    /// SQLite C Interface [Total Number Of Rows Modified](https://www.sqlite.org/c3ref/total_changes.html)
+    /// @Snippet(path: "SQLyra/Snippets/Changes")
+    public var totalChanges: Int64 {
+        if #available(macOS 12.3, iOS 15.4, watchOS 8.5, tvOS 15.4, *) {
+            sqlite3_total_changes64(db)
+        } else {
+            Int64(sqlite3_total_changes(db))
+        }
+    }
 }
