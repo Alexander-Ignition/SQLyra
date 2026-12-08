@@ -17,3 +17,9 @@
 - ``Database/extendedErrorCode``
 - ``Database/setExtendedResultCodesEnabled(_:)``
 - ``Database/errorMessage``
+
+### Changes
+
+- ``Database/lastInsertRowId``
+- ``Database/changes``
+- ``Database/totalChanges``
