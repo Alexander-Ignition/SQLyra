@@ -60,9 +60,26 @@ print(contacts)
  The [DataFrame](https://developer.apple.com/documentation/tabulardata/dataframe) from the [TabularData](https://developer.apple.com/documentation/tabulardata) framework is supported.
 
  It can help to print the table.
+
+ Column types are `Any`, because SQLite is weakly typed: a declared column type is just an affinity suggesting a conversion, one result column can mix storage classes in its rows, and an expression has no declared type at all. Values are kept unchanged — `Int`, `Double`, `String`, `Data`, or `nil` for `NULL` — and you change the type of a column when you know it, for example with `DataFrame.transformColumn`.
  */
 let df = try select.dataFrame()
 print(df)
+/*:
+ ```
+ ┏━━━┳━━━━━━━┳━━━━━━━┓
+ ┃   ┃ id    ┃ name  ┃
+ ┃   ┃ <Any> ┃ <Any> ┃
+ ┡━━━╇━━━━━━━╇━━━━━━━┩
+ │ 0 │ 1     │ Paul  │
+ │ 1 │ 2     │ John  │
+ └───┴───────┴───────┘
+ ```
+ */
+var typed = df
+typed.transformColumn("id") { (value: Any?) in value as? Int }
+typed.transformColumn("name") { (value: Any?) in value as? String ?? "" }
+print(typed)
 /*:
  ```
  ┏━━━┳━━━━━━━┳━━━━━━━━━━┓
