@@ -186,10 +186,6 @@ extension PreparedStatement {
     public func columnName(at index: Int) -> String? {
         sqlite3_column_name(stmt, Int32(index)).string
     }
-
-    func columnDeclaration(at index: Int) -> String? {
-        sqlite3_column_decltype(stmt, Int32(index)).string
-    }
 }
 
 // MARK: - Result values from a Query
@@ -299,6 +295,23 @@ extension PreparedStatement {
         /// BLOB result.
         public var blob: Data? {
             sqlite3_column_blob(stmt, columnIndex).map { Data(bytes: $0, count: count) }
+        }
+
+        /// The SQLite storage class of the result value:
+        /// `SQLITE_INTEGER`, `SQLITE_FLOAT`, `SQLITE_TEXT`, `SQLITE_BLOB`, or `SQLITE_NULL`.
+        private var columnType: Int32 {
+            sqlite3_column_type(stmt, columnIndex)
+        }
+
+        /// The result value boxed in `Int`, `Double`, `String`, or `Data`, or `nil` for an SQL `NULL`.
+        var boxed: Any? {
+            switch columnType {
+            case SQLITE_INTEGER: int
+            case SQLITE_FLOAT: double
+            case SQLITE_TEXT: string
+            case SQLITE_BLOB: blob
+            default: nil
+            }
         }
     }
 }
