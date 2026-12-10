@@ -6,6 +6,7 @@ xcuserdata/
 # Swift Package Manager
 /.swiftpm
 /.build
+Package.resolved
 
 # Makefile output dir
 /build
