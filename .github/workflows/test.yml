@@ -9,6 +9,10 @@ on:
     branches:
       - '**'
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   Test:
     name: Test macOS & iOS
@@ -22,16 +26,12 @@ jobs:
           xcodebuild -version
           xcrun simctl list runtimes
           xcrun simctl list devices available
-        shell: bash
       - name: Build and test
         run: make build/test.xcresult
-        shell: bash
       - name: Test with SPM
         run: swift test
-        shell: bash
       - name: Run snippets
         run: make run-snippets
-        shell: bash
   Linux:
     name: Test Linux
     runs-on: ubuntu-latest
@@ -55,4 +55,3 @@ jobs:
       - name: swift-format lint
         # Keep in sync with `make lint` in the Makefile
         run: swift format lint --recursive --strict ./ 2>&1 | Scripts/gh-format.swift
-        shell: bash
