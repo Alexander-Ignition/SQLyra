@@ -29,8 +29,10 @@ jobs:
       - name: Build and test
         run: make build/test.xcresult
       - name: Test with SPM
+        if: ${{ !cancelled() }}
         run: swift test
       - name: Run snippets
+        if: ${{ !cancelled() }}
         run: make run-snippets
   Linux:
     name: Test Linux
