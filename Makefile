@@ -14,27 +14,22 @@ README.md: Playgrounds/README.playground/Contents.swift
 # MARK: - format
 
 lint:
-	xcrun swift-format lint --recursive --strict ./
+	swift format lint --recursive --strict ./
 
 format:
-	xcrun swift-format --recursive --in-place  ./
+	swift format --recursive --in-place  ./
 
 # MARK: - Apple Tests
 
-XCODEBUILD_TEST = xcodebuild test \
-	-quiet \
-	-scheme $(TARGET) \
-	-resultBundlePath $@
-
-XCCOV = xcrun xccov view --files-for-target $(TARGET) --report $@
-
-build/test-macos.xcresult:
-	$(XCODEBUILD_TEST) -destination 'platform=macOS'
-	$(XCCOV)
-
-build/test-ios.xcresult:
-	$(XCODEBUILD_TEST) -destination 'platform=iOS Simulator,name=iPhone 17'
-	$(XCCOV)
+build/test.xcresult:
+	xcodebuild test \
+		-quiet \
+		-scheme $(TARGET) \
+		-resultBundlePath $@ \
+		-disable-concurrent-destination-testing \
+		-destination 'platform=macOS' \
+		-destination 'platform=iOS Simulator,name=iPhone 17'
+	xcrun xccov view --files-for-target $(TARGET) --report $@
 
 # MARK: - Linux Tests
 

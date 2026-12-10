@@ -9,42 +9,31 @@ on:
     branches:
       - '**'
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
-  Apple:
-    name: Test ${{ matrix.name }}
+  Test:
+    name: Test macOS & iOS
     runs-on: macOS-26
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: macOS
-            target: build/test-macos.xcresult
-          - name: iOS
-            target: build/test-ios.xcresult
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+      - name: Show toolchain
+        run: |
+          swift --version
+          xcodebuild -version
+          xcrun simctl list runtimes
+          xcrun simctl list devices available
       - name: Build and test
-        run: make ${{ matrix.target }}
-        shell: bash
-  SPM:
-    name: Test with SPM
-    runs-on: macos-26
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Build and test
+        run: make build/test.xcresult
+      - name: Test with SPM
+        if: ${{ !cancelled() }}
         run: swift test
-        shell: bash
-  Snippets:
-    name: Run snippets
-    runs-on: macos-26
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
       - name: Run snippets
+        if: ${{ !cancelled() }}
         run: make run-snippets
-        shell: bash
   Linux:
     name: Test Linux
     runs-on: ubuntu-latest
@@ -52,16 +41,19 @@ jobs:
       image: swift:latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
       - name: Install SQLite
         run: apt-get update && apt-get install -y libsqlite3-dev
       - name: Build and test
         run: swift test
   Lint:
-    runs-on: macOS-latest
+    name: Lint
+    runs-on: ubuntu-latest
+    container:
+      image: swift:latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: swift-format lint
-        run: make lint 2>&1 | Scripts/gh-format.swift
-        shell: bash
+        # Keep in sync with `make lint` in the Makefile
+        run: swift format lint --recursive --strict ./ 2>&1 | Scripts/gh-format.swift
