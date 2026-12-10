@@ -11,16 +11,8 @@ on:
 
 jobs:
   Apple:
-    name: Test ${{ matrix.name }}
+    name: Test macOS & iOS
     runs-on: macOS-26
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: macOS
-            target: build/test-macos.xcresult
-          - name: iOS
-            target: build/test-ios.xcresult
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -32,7 +24,7 @@ jobs:
           xcrun simctl list devices available
         shell: bash
       - name: Build and test
-        run: make ${{ matrix.target }}
+        run: make build/test.xcresult
         shell: bash
   SPM:
     name: Test with SPM
