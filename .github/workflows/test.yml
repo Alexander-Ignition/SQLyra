@@ -10,7 +10,7 @@ on:
       - '**'
 
 jobs:
-  Apple:
+  Test:
     name: Test macOS & iOS
     runs-on: macOS-26
     steps:
@@ -26,21 +26,9 @@ jobs:
       - name: Build and test
         run: make build/test.xcresult
         shell: bash
-  SPM:
-    name: Test with SPM
-    runs-on: macos-26
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Build and test
+      - name: Test with SPM
         run: swift test
         shell: bash
-  Snippets:
-    name: Run snippets
-    runs-on: macos-26
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
       - name: Run snippets
         run: make run-snippets
         shell: bash
