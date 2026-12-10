@@ -1,7 +1,7 @@
 TARGET = SQLyra
 SNIPPETS := $(notdir $(basename $(wildcard Snippets/*.swift)))
 
-.PHONY: clean lint format test-linux $(SNIPPETS) test-snippets learn preview-doc
+.PHONY: clean lint format test-linux $(SNIPPETS) run-snippets learn add-docc-plugin preview-doc
 
 clean:
 	swift package clean
@@ -52,17 +52,17 @@ learn:
 
 # MARK: - DocC
 
-build/docs:
+add-docc-plugin:
+	swift package add-dependency https://github.com/apple/swift-docc-plugin --from 1.3.0
+
+build/docs: add-docc-plugin
 	mkdir -p $@
-	env SQLYRA_DOCС_PLUGIN=1 \
-		swift package --allow-writing-to-directory $@ \
+	swift package --allow-writing-to-directory $@ \
 		generate-documentation \
 		--target $(TARGET) \
 		--transform-for-static-hosting \
 		--hosting-base-path $(TARGET) \
 		--output-path $@
 
-preview-doc:
-	env SQLYRA_DOCС_PLUGIN=1 \
-		swift package --disable-sandbox \
-		preview-documentation --target $(TARGET)
+preview-doc: add-docc-plugin
+	swift package --disable-sandbox preview-documentation --target $(TARGET)
