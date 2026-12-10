@@ -14,10 +14,10 @@ README.md: Playgrounds/README.playground/Contents.swift
 # MARK: - format
 
 lint:
-	xcrun swift-format lint --recursive --strict ./
+	swift format lint --recursive --strict ./
 
 format:
-	xcrun swift-format --recursive --in-place  ./
+	swift format --recursive --in-place  ./
 
 # MARK: - Apple Tests
 

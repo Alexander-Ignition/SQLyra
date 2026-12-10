@@ -65,10 +65,14 @@ jobs:
       - name: Build and test
         run: swift test
   Lint:
-    runs-on: macOS-latest
+    name: Lint
+    runs-on: ubuntu-latest
+    container:
+      image: swift:latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
       - name: swift-format lint
-        run: make lint 2>&1 | Scripts/gh-format.swift
+        # Keep in sync with `make lint` in the Makefile
+        run: swift format lint --recursive --strict ./ 2>&1 | Scripts/gh-format.swift
         shell: bash
