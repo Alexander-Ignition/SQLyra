@@ -127,7 +127,7 @@ private final class _RowDecoder: Decoder {
     func decode<T, K>(_ type: T.Type, forKey key: K) throws -> T where T: Decodable, K: CodingKey {
         if type == Data.self {
             let value = try columnValue(type, forKey: key)
-            let data = value.blob ?? Data()
+            let data = value.blob
             // swift-format-ignore: NeverForceUnwrap
             return data as! T
         }

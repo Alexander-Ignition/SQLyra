@@ -76,6 +76,16 @@ struct PreparedStatementTests {
         #expect(insert.expandedSQL == "INSERT INTO contacts (id, name, rating, image) VALUES (20, 'B', 0.0, NULL)")
     }
 
+    @Test func `bind with out of range index throws`() throws {
+        let insert = try db.prepare(Contact.insert)
+
+        let error = #expect(throws: DatabaseError.self) {
+            try insert.bind(index: Int(Int32.max) + 1, parameter: "A")
+        }
+        #expect(error?.code == 25)  // SQLITE_RANGE
+        #expect(error?.message == "Parameter index \(Int(Int32.max) + 1) is out of range.")
+    }
+
     @Test func columns() throws {
         let insert = try db.prepare(Contact.insert)
 
@@ -100,6 +110,48 @@ struct PreparedStatementTests {
             Contact(id: 6, name: "B", rating: 0, image: Data("123".utf8)),
         ]
         #expect(contracts == expected)
+    }
+
+    @Test func `bind and read string with NUL symbol`() throws {
+        let insert = try db.prepare(Contact.insert)
+
+        try insert.bind(parameters: 9, "A\0B").execute()
+
+        let select = try db.prepare("SELECT name FROM contacts WHERE id = 9;")
+        var count = 0
+        while let row = try select.row() {
+            count += 1
+            #expect(row.name?.string == "A\0B")
+        }
+        #expect(count == 1)
+    }
+
+    @Test func `bind and read empty string`() throws {
+        let insert = try db.prepare(Contact.insert)
+
+        try insert.bind(parameters: 10, "").execute()
+
+        let select = try db.prepare("SELECT name FROM contacts WHERE id = 10;")
+        var count = 0
+        while let row = try select.row() {
+            count += 1
+            #expect(row.name?.string == "")
+        }
+        #expect(count == 1)
+    }
+
+    @Test func `bind and read empty blob`() throws {
+        let insert = try db.prepare(Contact.insert)
+
+        try insert.bind(parameters: 11, .null, .null, .blob(Data())).execute()
+
+        let select = try db.prepare("SELECT image FROM contacts WHERE id = 11;")
+        var count = 0
+        while let row = try select.row() {
+            count += 1
+            #expect(row.image?.blob == Data())
+        }
+        #expect(count == 1)
     }
 
     @Test func decode() throws {

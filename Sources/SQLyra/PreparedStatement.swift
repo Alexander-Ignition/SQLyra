@@ -142,7 +142,12 @@ extension PreparedStatement {
 
     @discardableResult
     public func bind(index: Int, parameter: SQLParameter) throws(DatabaseError) -> PreparedStatement {
-        let index = Int32(index)
+        guard let index = Int32(exactly: index) else {
+            throw DatabaseError(
+                code: SQLITE_RANGE,
+                message: "Parameter index \(index) is out of range."
+            )
+        }
         let code =
             switch parameter {
             case .null:
@@ -152,13 +157,38 @@ extension PreparedStatement {
             case .double(let double):
                 sqlite3_bind_double(stmt, index, double)
             case .text(let string):
-                sqlite3_bind_text(stmt, index, string, -1, SQLITE_TRANSIENT)
+                try bind(text: string, at: index)
             case .blob(let data):
-                data.withUnsafeBytes { ptr in
-                    sqlite3_bind_blob(stmt, index, ptr.baseAddress, Int32(data.count), SQLITE_TRANSIENT)
-                }
+                try bind(data: data, at: index)
             }
         return try check(code)
+    }
+
+    /// Bind UTF-8 text by its exact byte length: `-1` truncates at NUL characters,
+    /// and `SQLITE_TRANSIENT` copies the bytes before the buffer is released.
+    private func bind(text string: String, at index: Int32) throws(DatabaseError) -> Int32 {
+        var string = string
+        return try string.withSQLiteText { buffer throws(DatabaseError) -> Int32 in
+            guard let count = Int32(exactly: buffer.count) else {
+                throw DatabaseError(
+                    code: SQLITE_TOOBIG,
+                    message: "UTF-8 string of \(buffer.count) bytes is too big to bind."
+                )
+            }
+            return sqlite3_bind_text(stmt, index, buffer.baseAddress, count, SQLITE_TRANSIENT)
+        }
+    }
+
+    private func bind(data: Data, at index: Int32) throws(DatabaseError) -> Int32 {
+        guard let byteCount = Int32(exactly: data.count) else {
+            throw DatabaseError(
+                code: SQLITE_TOOBIG,
+                message: "Data of \(data.count) bytes is too big to bind."
+            )
+        }
+        return data.withUnsafeBytes { ptr in
+            sqlite3_bind_blob(stmt, index, ptr.baseAddress, byteCount, SQLITE_TRANSIENT)
+        }
     }
 
     /// Reset all bindings on a prepared statement.
@@ -289,12 +319,20 @@ extension PreparedStatement {
 
         /// UTF-8 TEXT result.
         public var string: String? {
-            sqlite3_column_text(stmt, columnIndex).flatMap { String(cString: $0) }
+            guard let text = sqlite3_column_text(stmt, columnIndex) else {
+                return nil
+            }
+            let buffer = UnsafeBufferPointer(start: text, count: count)
+            return String(decoding: buffer, as: UTF8.self)
         }
 
         /// BLOB result.
-        public var blob: Data? {
-            sqlite3_column_blob(stmt, columnIndex).map { Data(bytes: $0, count: count) }
+        public var blob: Data {
+            guard let bytes = sqlite3_column_blob(stmt, columnIndex) else {
+                // A zero-length BLOB yields a NULL pointer.
+                return Data()
+            }
+            return Data(bytes: bytes, count: count)
         }
 
         /// The SQLite storage class of the result value:
