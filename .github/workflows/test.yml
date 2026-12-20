@@ -28,6 +28,16 @@ jobs:
           xcrun simctl list devices available
       - name: Build and test
         run: make build/test.xcresult
+      - name: Zip xcresult
+        if: ${{ !cancelled() }}
+        run: zip -qr test.xcresult.zip test.xcresult
+        working-directory: build
+      - name: Upload xcresult
+        if: ${{ runner.debug == '1' }}
+        uses: actions/upload-artifact@v7
+        with:
+          path: build/test.xcresult.zip
+          archive: false
       - name: Test with SPM
         if: ${{ !cancelled() }}
         run: swift test
