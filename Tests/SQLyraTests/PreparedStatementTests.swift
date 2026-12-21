@@ -21,7 +21,7 @@ struct PreparedStatementTests {
     private let db: Database
 
     init() throws {
-        db = try Database.open(at: ":memory:", options: [.readwrite, .memory])
+        db = try Database.inMemory()
         try db.execute(Contact.table)
     }
 

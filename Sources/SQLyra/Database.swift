@@ -150,6 +150,19 @@ public final class Database {
         return database
     }
 
+    /// Opening a new in-memory database connection.
+    ///
+    /// Each call creates a new empty database, not shared with other connections.
+    /// The database exists only as long as the connection is open.
+    /// The connection is always open with ``Database/OpenOptions/extendedResultCode``.
+    ///
+    /// SQLite C Interface [In-Memory Databases](https://www.sqlite.org/inmemorydb.html)
+    /// - Returns: A new in-memory database connection.
+    /// - Throws: ``DatabaseError``
+    public static func inMemory() throws(DatabaseError) -> Database {
+        try open(at: ":memory:", options: [.readwrite, .memory, .extendedResultCode])
+    }
+
     /// Use ``Database/open(at:options:)``.
     private init() {}
 

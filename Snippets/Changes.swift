@@ -1,7 +1,7 @@
 // snippet.hide
 import SQLyra
 
-let database = try Database.open(at: ":memory:", options: [.readwrite, .memory])
+let database = try Database.inMemory()
 try database.execute(
     """
     CREATE TABLE orders (

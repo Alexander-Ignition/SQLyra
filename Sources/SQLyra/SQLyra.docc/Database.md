@@ -5,6 +5,7 @@
 ### Opening
 
 - ``Database/open(at:options:)``
+- ``Database/inMemory()``
 
 ### Execution
 

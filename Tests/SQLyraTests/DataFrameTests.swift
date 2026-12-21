@@ -9,7 +9,7 @@ struct DataFrameTests {
     private let db: Database
 
     init() throws {
-        db = try Database.open(at: ":memory:", options: [.readwrite, .memory])
+        db = try Database.inMemory()
         try db.execute(Contact.table)
         try db.prepare(Contact.insert).bind(parameters: 5, "A").execute()
     }

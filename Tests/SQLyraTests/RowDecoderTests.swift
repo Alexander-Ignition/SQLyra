@@ -322,7 +322,7 @@ struct ItemRepository {
     private let db: Database
 
     init(datatype: String) throws {
-        db = try Database.open(at: ":memory:", options: [.readwrite, .memory])
+        db = try Database.inMemory()
         try db.execute("CREATE TABLE items (value \(datatype));")
     }
 

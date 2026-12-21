@@ -6,7 +6,7 @@ import Foundation
 import SQLyra
 import TabularData
 
-let database = try Database.open(at: ":memory:", options: [.memory, .readwrite])
+let database = try Database.inMemory()
 try database.execute(
     "CREATE TABLE contacts (id INT, name TEXT, rating REAL, image BLOB);"
 )

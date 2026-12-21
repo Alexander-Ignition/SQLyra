@@ -1,7 +1,7 @@
 // snippet.hide
 import SQLyra
 
-let db = try Database.open(at: ":memory:", options: [.memory, .readwrite])
+let db = try Database.inMemory()
 try db.execute("CREATE TABLE users (id INT, email TEXT);")
 
 // snippet.show
