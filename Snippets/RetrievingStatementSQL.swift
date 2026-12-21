@@ -3,7 +3,7 @@
 
 import SQLyra
 
-let db = try Database.open(at: ":memory:", options: [.memory, .readwrite])
+let db = try Database.inMemory()
 try db.execute("CREATE TABLE IF NOT EXISTS contacts (id INT, name TEXT);")
 
 // snippet.show

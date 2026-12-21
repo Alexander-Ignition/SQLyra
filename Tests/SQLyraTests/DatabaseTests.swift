@@ -49,8 +49,8 @@ struct DatabaseTests {
         }
     }
 
-    @Test func memory() throws {
-        let database = try Database.open(at: ":memory:", options: [.readwrite, .memory])
+    @Test func inMemory() throws {
+        let database = try Database.inMemory()
         #expect(!database.isReadonly)
         #expect(database.filename == "")
     }
@@ -62,7 +62,7 @@ struct DatabaseTests {
     }
 
     @Test func execute() throws {
-        let database = try Database.open(at: ":memory:", options: [.readwrite, .memory])
+        let database = try Database.inMemory()
 
         let sql = """
             CREATE TABLE contacts(id INT PRIMARY KEY NOT NULL, name TEXT);
@@ -95,6 +95,11 @@ struct DatabaseTests {
             try expect(errorCode: 1299, database)
         }
 
+        @Test func inMemory() throws {
+            let database = try Database.inMemory()
+            try expect(errorCode: 1299, database)
+        }
+
         @Test func setExtendedResultCodesEnabled() throws {
             let database = try Database.open(at: ":memory:", options: [.readwrite, .memory])
             database.setExtendedResultCodesEnabled(true)
@@ -102,7 +107,7 @@ struct DatabaseTests {
         }
 
         @Test func setExtendedResultCodesDisabled() throws {
-            let database = try Database.open(at: ":memory:", options: [.readwrite, .memory, .extendedResultCode])
+            let database = try Database.inMemory()
             database.setExtendedResultCodesEnabled(false)
             try expect(errorCode: SQLITE_CONSTRAINT, database)
         }
@@ -223,7 +228,7 @@ struct DatabaseTests {
 
 private extension Database {
     static func orders() throws(DatabaseError) -> Database {
-        let db = try Database.open(at: ":memory:", options: [.readwrite, .memory, .extendedResultCode])
+        let db = try Database.inMemory()
         try db.execute(ordersSchema)
         return db
     }
